@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hive Mind</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #242428;
+  --surface: #2c2c31;
+  --surface2: #313137;
+  --surface3: #38383f;
+  --border: #3e3e46;
+  --border2: #4a4a54;
+  --text: #c9c9ce;
+  --text2: #7d7d87;
+  --text3: #4f4f58;
+  --hi: #e8e8ec;
+  --success: #5a8a6a;
+  --success-dim: #1e2a22;
+  --err: #8a5a5a;
+  --err-dim: #2a1e1e;
+  --warn: #8a7a5a;
+  --pro: #8a7a5a;
+  --pro-dim: #2a2418;
+  --pro-border: #4a4030;
+  --free: #5a7a8a;
+  --free-dim: #182228;
+  --free-border: #304048;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-weight: 300;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  height: 48px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+}
+.nav-left { display: flex; align-items: center; gap: 8px; }
+.nav-dot { width: 7px; height: 7px; background: var(--text3); border-radius: 50%; }
+.nav-title { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--text2); letter-spacing: 0.06em; }
+.nav-right { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 48px 24px 96px; }
+
+.label {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+}
+
+/* Tier toggle */
+.tier-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+.tier-toggle {
+  display: flex; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; padding: 3px; gap: 3px;
+}
+.tier-btn {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+  padding: 7px 18px; border-radius: 6px; cursor: pointer; border: none;
+  background: transparent; color: var(--text3); transition: all 0.2s;
+}
+.tier-btn.active-pro { background: var(--pro-dim); color: var(--pro); border: 1px solid var(--pro-border); }
+.tier-btn.active-free { background: var(--free-dim); color: var(--free); border: 1px solid var(--free-border); }
+.tier-desc { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); font-style: italic; }
+
+/* Agents */
+.agents-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  gap: 6px; margin-bottom: 12px;
+}
+.agent-toggle {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 12px; cursor: pointer;
+  transition: all 0.15s; user-select: none; position: relative;
+}
+.agent-toggle:hover { border-color: var(--border2); background: var(--surface2); }
+.agent-toggle.active { border-color: var(--border2); background: var(--surface2); }
+.agent-check {
+  position: absolute; top: 9px; right: 9px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--text2); opacity: 0; transition: opacity 0.15s;
+}
+.agent-toggle.active .agent-check { opacity: 1; }
+.agent-num { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--text3); margin-bottom: 8px; letter-spacing: 0.06em; }
+.agent-name { font-size: 12px; font-weight: 500; color: var(--hi); margin-bottom: 3px; line-height: 1.3; }
+.agent-desc { font-size: 10px; color: var(--text3); line-height: 1.4; }
+
+/* Pro badge on agent */
+.tier-tag {
+  position: absolute; top: 9px; left: 9px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: 0.06em;
+  padding: 2px 5px; border-radius: 4px;
+}
+.tier-tag.pro { background: var(--pro-dim); color: var(--pro); border: 1px solid var(--pro-border); }
+.tier-tag.free { background: var(--free-dim); color: var(--free); border: 1px solid var(--free-border); }
+
+.selector-row { display: flex; gap: 8px; align-items: center; margin-bottom: 28px; }
+.pill-btn {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3);
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 10px; cursor: pointer; letter-spacing: 0.04em; transition: all 0.15s;
+}
+.pill-btn:hover { color: var(--text2); border-color: var(--border2); }
+.sel-count { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); }
+
+/* Modes */
+.modes { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.mode-btn {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 7px 14px; cursor: pointer; color: var(--text2); transition: all 0.15s;
+}
+.mode-btn:hover { border-color: var(--border2); color: var(--text); }
+.mode-btn.active { background: var(--surface2); border-color: var(--border2); color: var(--hi); }
+.mode-desc { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); font-style: italic; margin-bottom: 20px; min-height: 16px; }
+
+/* Input */
+.input-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin-bottom: 20px; transition: border-color 0.2s;
+}
+.input-wrap:focus-within { border-color: var(--border2); }
+textarea {
+  width: 100%; background: transparent; border: none; outline: none;
+  color: var(--text); font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14px; font-weight: 300; padding: 16px 20px 0;
+  resize: none; height: 72px; line-height: 1.6;
+}
+textarea::placeholder { color: var(--text3); }
+.input-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 12px 20px; }
+.input-hint { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); }
+.run-btn {
+  background: var(--surface2); color: var(--text); border: 1px solid var(--border2);
+  border-radius: 7px; padding: 8px 18px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; letter-spacing: 0.04em; cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.run-btn:hover { background: var(--surface3); color: var(--hi); }
+.run-btn:active { transform: scale(0.97); }
+.run-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* Progress */
+.progress { height: 1px; background: var(--border); margin: 0 0 32px; overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; background: var(--text2); transition: width 0.5s ease; }
+
+/* Section divider */
+.section-divider {
+  display: flex; align-items: center; gap: 12px; margin: 8px 0 16px;
+  color: var(--text3); font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Cards */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.card.done { border-color: var(--border2); }
+.card.error { border-color: var(--err); }
+.card-head {
+  padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface2);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-name { font-size: 12px; font-weight: 500; color: var(--hi); }
+.card-status { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 5px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); }
+.dot.active { background: var(--warn); animation: pulse 1s infinite; }
+.dot.done { background: var(--success); }
+.dot.error { background: var(--err); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+.card-body { padding: 16px; font-size: 13px; line-height: 1.75; color: var(--text2); min-height: 80px; white-space: pre-wrap; }
+.card-body.empty { color: var(--text3); font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-style: italic; }
+.card-body.error-text { color: var(--err); font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+
+/* Synthesis */
+.synthesis { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 4px; }
+.synth-head { padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface2); font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); }
+.synth-body { padding: 20px; font-size: 14px; line-height: 1.8; color: var(--text2); white-space: pre-wrap; }
+
+/* Debate */
+.debate-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 680px; margin: 0 auto; }
+.bubble-row { display: flex; gap: 10px; align-items: flex-end; }
+.bubble-row.right { flex-direction: row-reverse; }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--surface2);
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace; font-size: 8px; color: var(--text2); flex-shrink: 0;
+}
+.bubble {
+  max-width: 74%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.65; color: var(--text);
+}
+.bubble-row.right .bubble { background: var(--surface2); border-color: var(--border2); }
+.bubble-sender { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; }
+
+.error-msg { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--err); padding: 16px; background: var(--err-dim); border: 1px solid var(--err); border-radius: 8px; }
+
+@media (max-width: 900px) { .agents-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 560px) { .agents-grid { grid-template-columns: repeat(2, 1fr); } nav { padding: 0 16px; } .wrap { padding: 32px 16px 80px; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <div class="nav-dot"></div>
+    <span class="nav-title">hive_mind</span>
+  </div>
+  <span class="nav-right" id="navRight">free · 6 agents</span>
+</nav>
+
+<div class="wrap">
+
+  <!-- Tier toggle -->
+  <div class="label">Tier</div>
+  <div class="tier-wrap">
+    <div class="tier-toggle">
+      <button class="tier-btn active-free" id="tierFree" onclick="setTier('free')">free</button>
+      <button class="tier-btn" id="tierPro" onclick="setTier('pro')">pro</button>
+    </div>
+    <span class="tier-desc" id="tierDesc">— groq, openrouter, deepinfra, upstage, mistral, cohere</span>
+  </div>
+
+  <!-- Agent selector -->
+  <div class="label">Select agents</div>
+  <div class="agents-grid" id="agentsGrid"></div>
+
+  <div class="selector-row">
+    <button class="pill-btn" onclick="selectAll()">select all</button>
+    <button class="pill-btn" onclick="clearAll()">clear</button>
+    <span class="sel-count" id="selCount">6 selected</span>
+  </div>
+
+  <!-- Mode selector -->
+  <div class="label">Mode</div>
+  <div class="modes">
+    <button class="mode-btn active" data-mode="simple" onclick="setMode(this)">simple</button>
+    <button class="mode-btn" data-mode="research" onclick="setMode(this)">researcher</button>
+    <button class="mode-btn" data-mode="critical" onclick="setMode(this)">critical thinking</button>
+    <button class="mode-btn" data-mode="specialist" onclick="setMode(this)">specialist</button>
+    <button class="mode-btn" data-mode="controversial" onclick="setMode(this)">controversial</button>
+  </div>
+  <div class="mode-desc" id="modeDesc">— clear, concise answers. no jargon.</div>
+
+  <!-- Input -->
+  <div class="label">Question</div>
+  <div class="input-wrap">
+    <textarea id="q" placeholder="ask the hive anything…"></textarea>
+    <div class="input-foot">
+      <span class="input-hint">↵ enter to submit</span>
+      <button class="run-btn" id="runBtn" onclick="run()">run →</button>
+    </div>
+  </div>
+
+  <div class="progress"><div class="prog-fill" id="progFill"></div></div>
+  <div id="results"></div>
+
+</div>
+
+<script>
+const WORKER = 'https://hive-mind.vritbte.workers.dev/ask';
+
+const AGENTS = {
+  free: [
+    { id: 'groq',        name: 'Groq',        desc: 'Llama 4 Scout' },
+    { id: 'openrouter',  name: 'OpenRouter',   desc: 'Mistral 7B Free' },
+    { id: 'deepinfra',   name: 'DeepInfra',    desc: 'Llama 3.3 70B' },
+    { id: 'upstage',     name: 'Upstage',      desc: 'Solar Mini' },
+    { id: 'mistral_free',name: 'Mistral',      desc: 'Mistral Small' },
+    { id: 'cohere',      name: 'Cohere',       desc: 'Command R' },
+  ],
+  pro: [
+    { id: 'claude_sonnet', name: 'Claude Sonnet', desc: 'Writing & reasoning' },
+    { id: 'claude_haiku',  name: 'Claude Haiku',  desc: 'Speed & efficiency' },
+    { id: 'gpt5',          name: 'GPT-5',          desc: 'Agentic tasks' },
+    { id: 'gemini',        name: 'Gemini',         desc: 'Intelligence & search' },
+    { id: 'grok',          name: 'Grok',           desc: 'Real-time info' },
+    { id: 'mistral_pro',   name: 'Mistral',        desc: 'Multilingual' },
+  ],
+};
+
+const MODE_DESCS = {
+  simple: '— clear, concise answers. no jargon.',
+  research: '— thorough, well-researched. key facts and context.',
+  critical: '— assumptions challenged. counterarguments surfaced.',
+  specialist: '— expert-level depth. for specialists.',
+  controversial: '— agents argue with each other in real time.',
+};
+
+let currentTier = 'free';
+let currentMode = 'simple';
+const bubbleSides = {};
+
+function buildAgentGrid() {
+  const grid = document.getElementById('agentsGrid');
+  const agents = AGENTS[currentTier];
+  const tierClass = currentTier;
+  grid.innerHTML = agents.map((a, i) => `
+    <div class="agent-toggle active" data-id="${a.id}" onclick="toggleAgent(this)">
+      <div class="agent-check"></div>
+      <div class="tier-tag ${tierClass}">${tierClass}</div>
+      <div class="agent-num" style="margin-top:18px">0${i+1}</div>
+      <div class="agent-name">${a.name}</div>
+      <div class="agent-desc">${a.desc}</div>
+    </div>`).join('');
+  updateCount();
+}
+
+function setTier(tier) {
+  currentTier = tier;
+  document.getElementById('tierFree').className = 'tier-btn' + (tier === 'free' ? ' active-free' : '');
+  document.getElementById('tierPro').className = 'tier-btn' + (tier === 'pro' ? ' active-pro' : '');
+  document.getElementById('navRight').textContent = tier + ' · 6 agents';
+  document.getElementById('tierDesc').textContent = tier === 'free'
+    ? '— groq, openrouter, deepinfra, upstage, mistral, cohere'
+    : '— claude sonnet, claude haiku, gpt-5, gemini, grok, mistral';
+  buildAgentGrid();
+  document.getElementById('results').innerHTML = '';
+  setProgress(0);
+}
+
+function toggleAgent(el) { el.classList.toggle('active'); updateCount(); }
+function selectAll() { document.querySelectorAll('.agent-toggle').forEach(e => e.classList.add('active')); updateCount(); }
+function clearAll() { document.querySelectorAll('.agent-toggle').forEach(e => e.classList.remove('active')); updateCount(); }
+function updateCount() {
+  const n = document.querySelectorAll('.agent-toggle.active').length;
+  document.getElementById('selCount').textContent = n + ' selected';
+}
+function getSelected() { return [...document.querySelectorAll('.agent-toggle.active')].map(e => e.dataset.id); }
+
+function setMode(btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMode = btn.dataset.mode;
+  document.getElementById('modeDesc').textContent = MODE_DESCS[currentMode] || '';
+}
+function setProgress(p) { document.getElementById('progFill').style.width = p + '%'; }
+function initials(name) { return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
+function getSide(id) {
+  if (!(id in bubbleSides)) bubbleSides[id] = Object.keys(bubbleSides).length % 2 === 0 ? 'left' : 'right';
+  return bubbleSides[id];
+}
+
+async function run() {
+  const question = document.getElementById('q').value.trim();
+  if (!question) return;
+  const agents = getSelected();
+  if (!agents.length) { alert('Select at least one agent.'); return; }
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = 'running…';
+  setProgress(8);
+
+  const resultsEl = document.getElementById('results');
+
+  if (currentMode === 'controversial') {
+    resultsEl.innerHTML = `
+      <div class="section-divider">debate</div>
+      <div class="debate-wrap" id="debateWrap">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text3);padding:20px 0;font-style:italic;">agents are arguing…</div>
+      </div>`;
+  } else {
+    const agentMeta = AGENTS[currentTier];
+    const cards = agents.map(id => {
+      const meta = agentMeta.find(a => a.id === id);
+      const name = meta ? meta.name : id;
+      return `<div class="card" id="card-${id}">
+        <div class="card-head">
+          <span class="card-name">${name}</span>
+          <span class="card-status"><span class="dot active"></span>thinking</span>
+        </div>
+        <div class="card-body empty">processing…</div>
+      </div>`;
+    }).join('');
+
+    resultsEl.innerHTML = `
+      <div class="section-divider">responses</div>
+      <div class="cards-grid">${cards}</div>
+      ${agents.length > 1 ? `
+        <div class="section-divider">synthesis</div>
+        <div class="synthesis">
+          <div class="synth-head">synthesised answer</div>
+          <div class="synth-body" id="synthBody" style="color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:11px;font-style:italic;">waiting for agents…</div>
+        </div>` : ''}`;
+  }
+
+  try {
+    const res = await fetch(WORKER, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, agents, mode: currentMode, tier: currentTier }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Worker error');
+
+    setProgress(100);
+
+    if (currentMode === 'controversial' && data.debate) {
+      Object.keys(bubbleSides).forEach(k => delete bubbleSides[k]);
+      const wrap = document.getElementById('debateWrap');
+      wrap.innerHTML = '';
+      data.debate.forEach(msg => {
+        const side = getSide(msg.id);
+        const row = document.createElement('div');
+        row.className = 'bubble-row' + (side === 'right' ? ' right' : '');
+        row.innerHTML = `
+          <div class="avatar">${initials(msg.name)}</div>
+          <div class="bubble">
+            <div class="bubble-sender">${msg.name}</div>
+            ${msg.message}
+          </div>`;
+        wrap.appendChild(row);
+      });
+    } else if (data.results) {
+      data.results.forEach(r => {
+        const card = document.getElementById('card-' + r.id);
+        if (!card) return;
+        const isError = r.response.startsWith('[Error');
+        card.className = 'card ' + (isError ? 'error' : 'done');
+        card.querySelector('.card-status').innerHTML = `<span class="dot ${isError ? 'error' : 'done'}"></span>${isError ? 'error' : 'done'}`;
+        const body = card.querySelector('.card-body');
+        body.className = 'card-body' + (isError ? ' error-text' : '');
+        body.textContent = r.response;
+      });
+      const sb = document.getElementById('synthBody');
+      if (sb && data.synthesis) { sb.removeAttribute('style'); sb.textContent = data.synthesis; }
+    }
+
+  } catch (e) {
+    setProgress(100);
+    resultsEl.innerHTML = `<div class="error-msg">error: ${e.message}</div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'run →';
+}
+
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); }
+});
+
+// Init
+buildAgentGrid();
+</script>
+</body>
+</html>
